@@ -5,6 +5,32 @@
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <title>Bi3Cash</title>
+    <!-- coi-serviceworker: injects COOP/COEP headers client-side so crossOriginIsolated works on static hosts without header control (e.g. GitHub Pages). Must load before the app bundle. -->
+    <script src="/coi-serviceworker.js"></script>
+    <script>
+      // COI reload guard: on a first visit, the service worker can finish
+      // activating just after the page's navigation started, leaving this
+      // page uncontrolled and non-isolated even though the worker is
+      // registered (the library stops reloading after its own first retry).
+      // If a registration exists but the page is still not isolated, reload
+      // — at most twice per session — so a fresh navigation gets intercepted
+      // from the start. Browsers that can never isolate simply stop after
+      // the cap and behave as before.
+      window.addEventListener('load', function () {
+        setTimeout(async function () {
+          if (window.crossOriginIsolated !== false) return;
+          if (!('serviceWorker' in navigator)) return;
+          try {
+            var reg = await navigator.serviceWorker.getRegistration('/');
+            if (!reg) return;
+            var n = parseInt(sessionStorage.getItem('coiExtraReloads') || '0', 10);
+            if (n >= 2) return;
+            sessionStorage.setItem('coiExtraReloads', String(n + 1));
+            window.location.reload();
+          } catch (e) { /* no-op: guard must never break the page */ }
+        }, 1500);
+      });
+    </script>
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
       /* These styles make the body full-height */
@@ -53,6 +79,6 @@
     </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-  <script src="/_expo/static/js/web/entry-37c8f15a139468b4c1b09d7ca64de3d0.js" defer></script>
+  <script src="/_expo/static/js/web/entry-27f6e6f38f51509d103b2336d2f7f127.js" defer></script>
 </body>
 </html>
