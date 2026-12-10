@@ -19,17 +19,19 @@ jobs:
           rm -rf /tmp/bi3cash-v106
           mkdir -p /tmp/bi3cash-v106
           unzip -o bi3cash-app-web-v10-6-final.zip -d /tmp/bi3cash-v106
+          SRC=/tmp/bi3cash-v106
+          if [ -f "$SRC/bi3cash-app-web-v10-6-final/index.html" ]; then SRC="$SRC/bi3cash-app-web-v10-6-final"; fi
           echo "--- extracted root ---"
-          ls -la /tmp/bi3cash-v106
-          test -f /tmp/bi3cash-v106/index.html
-          test -f /tmp/bi3cash-v106/CNAME
-          test -f /tmp/bi3cash-v106/.nojekyll
+          ls -la "$SRC"
+          test -f "$SRC/index.html"
+          test -f "$SRC/CNAME"
+          test -f "$SRC/.nojekyll"
           echo "--- CNAME ---"
-          cat /tmp/bi3cash-v106/CNAME
+          cat "$SRC/CNAME"
           echo "--- entry script in index.html ---"
-          grep -o '/_expo/static/js/web/entry-[^"]*\.js' /tmp/bi3cash-v106/index.html || true
+          grep -o '/_expo/static/js/web/entry-[^"]*\.js' "$SRC/index.html" || true
           find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
-          cp -a /tmp/bi3cash-v106/. .
+          cp -a "$SRC"/. .
           echo "--- new tree root ---"
           ls -la
           test -f index.html
