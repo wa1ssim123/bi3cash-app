@@ -1,0 +1,43 @@
+name: Deploy Bi3Cash v10.6
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip build and replace repo tree
+        run: |
+          set -euxo pipefail
+          ls -la
+          test -f bi3cash-app-web-v10-6-final.zip
+          rm -rf /tmp/bi3cash-v106
+          mkdir -p /tmp/bi3cash-v106
+          unzip -o bi3cash-app-web-v10-6-final.zip -d /tmp/bi3cash-v106
+          echo "--- extracted root ---"
+          ls -la /tmp/bi3cash-v106
+          test -f /tmp/bi3cash-v106/index.html
+          test -f /tmp/bi3cash-v106/CNAME
+          test -f /tmp/bi3cash-v106/.nojekyll
+          echo "--- CNAME ---"
+          cat /tmp/bi3cash-v106/CNAME
+          echo "--- entry script in index.html ---"
+          grep -o '/_expo/static/js/web/entry-[^"]*\.js' /tmp/bi3cash-v106/index.html || true
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+          cp -a /tmp/bi3cash-v106/. .
+          echo "--- new tree root ---"
+          ls -la
+          test -f index.html
+          test -f CNAME
+          test -f .nojekyll
+          git status --short
+          git add -A
+          git config user.name "wa1ssim123"
+          git config user.email "wa1ssim123@users.noreply.github.com"
+          git commit -m "Deploy Bi3Cash v10.6"
+          git push
