@@ -1,4 +1,18 @@
 /*! coi-serviceworker v0.1.7 - Guido Zuidhof and contributors, licensed under MIT */
+/*! Bi3Cash hardened build — SW version 10.7.1 (2026-12-11).
+    Root cause of the Safari white-page bug ("FetchEvent.respondWith received
+    an error: Returned response is null"): the stock handler ended its chain
+    with `.catch((e) => console.error(e))`, so whenever the COI re-fetch
+    failed, respondWith resolved to `undefined` and Safari refused to render
+    the page at all. In this build NO code path can hand respondWith a null,
+    undefined or rejected value: the COI path runs first; on ANY failure the
+    handler falls back to a plain network fetch of the original request; if
+    the network itself is down it returns an explicit network-error
+    Response — a valid Response object, never null. The version marker below
+    also guarantees the file bytes differ from the previous build, so
+    browsers pick the fixed worker up on the next visit (skipWaiting +
+    clients.claim make it take over immediately). */
+const BI3CASH_SW_VERSION = "10.7.1";
 let coepCredentialless = false;
 if (typeof window === 'undefined') {
     self.addEventListener("install", () => self.skipWaiting());
@@ -30,7 +44,14 @@ if (typeof window === 'undefined') {
         // silently broke sign-in/sign-up. The COOP/COEP injection only
         // matters for same-origin documents, workers and assets; under COEP
         // credentialless, direct cross-origin CORS calls work as-is.
-        if (new URL(r.url).origin !== self.location.origin) {
+        let sameOrigin = false;
+        try {
+            sameOrigin = new URL(r.url).origin === self.location.origin;
+        } catch (e) {
+            // Unparsable URL: do not intercept, let the browser handle it.
+            return;
+        }
+        if (!sameOrigin) {
             return;
         }
         if (r.cache === "only-if-cached" && r.mode !== "same-origin") {
@@ -42,9 +63,18 @@ if (typeof window === 'undefined') {
                 credentials: "omit",
             })
             : r;
+        // Clone the original request BEFORE the COI fetch consumes it, so
+        // the fallback below can still be issued if the COI path fails.
+        let fallbackRequest = null;
+        try {
+            fallbackRequest = r.clone();
+        } catch (e) {
+            fallbackRequest = null;
+        }
         event.respondWith(
-            fetch(request)
-                .then((response) => {
+            (async () => {
+                try {
+                    const response = await fetch(request);
                     if (response.status === 0) {
                         return response;
                     }
@@ -63,8 +93,23 @@ if (typeof window === 'undefined') {
                         statusText: response.statusText,
                         headers: newHeaders,
                     });
-                })
-                .catch((e) => console.error(e))
+                } catch (e) {
+                    // Bi3Cash hardening (v10.7.1): never let respondWith
+                    // resolve to undefined. Fall back to a plain network
+                    // fetch of the original request — this one load loses
+                    // the injected COI headers but the page LOADS (the
+                    // page-side guard reloads into isolation afterwards).
+                    // If the network itself is down, return an explicit
+                    // network-error Response: valid, and not null.
+                    console.error("[coi-sw " + BI3CASH_SW_VERSION + "] COI re-fetch failed, plain-fetch fallback:", e);
+                    try {
+                        return await fetch(fallbackRequest || r);
+                    } catch (e2) {
+                        console.error("[coi-sw " + BI3CASH_SW_VERSION + "] plain fetch failed too:", e2);
+                        return Response.error();
+                    }
+                }
+            })()
         );
     });
 
