@@ -1,0 +1,37 @@
+name: Deploy v10.8
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip v10.8 build
+        run: |
+          unzip -o bi3cash-app-web-v10-8-audit-fixes.zip -d deploy-tmp
+          ls deploy-tmp
+          test -f deploy-tmp/index.html
+          test -f deploy-tmp/CNAME
+          test -f deploy-tmp/.nojekyll
+          test -f deploy-tmp/coi-serviceworker.js
+          test -f deploy-tmp/_expo/static/js/web/entry-892c3e2aa80e1e321a949bbcff3fd5c7.js
+          grep -q "entry-892c3e2aa80e1e321a949bbcff3fd5c7.js" deploy-tmp/index.html
+          grep -q 'BI3CASH_SW_VERSION = "10.7.1"' deploy-tmp/coi-serviceworker.js
+      - name: Replace repo tree with v10.8 build
+        run: |
+          find . -mindepth 1 -maxdepth 1 ! -name deploy-tmp ! -name .git ! -name .github -exec rm -rf {} +
+          cp -a deploy-tmp/. .
+          rm -rf deploy-tmp .github bi3cash-app-web-v10-8-audit-fixes.zip
+          ls -la
+          git status --short
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "v10.8 — corrections audit 2026-12-12 (11 points)"
+          git push
