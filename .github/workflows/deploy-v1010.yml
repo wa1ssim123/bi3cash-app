@@ -1,0 +1,56 @@
+name: Deploy v10.10
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify zip SHA-256
+        run: |
+          echo "47b2d64a31091c62feb6e8203aa0429aa97eae07d11f2a6308ad62935b81874c  bi3cash-app-web-v10-10-wave3.zip" | sha256sum -c -
+
+      - name: Unzip v10.10 package
+        run: |
+          rm -rf /tmp/v1010
+          mkdir -p /tmp/v1010
+          unzip -q bi3cash-app-web-v10-10-wave3.zip -d /tmp/v1010
+          ls -la /tmp/v1010
+          find /tmp/v1010 -maxdepth 2 | head -n 100
+
+      - name: Check required files
+        run: |
+          test -f /tmp/v1010/index.html
+          test -f /tmp/v1010/CNAME
+          test -f /tmp/v1010/.nojekyll
+          test -f /tmp/v1010/coi-serviceworker.js
+          test -f "/tmp/v1010/_expo/static/js/web/entry-73077e594a884287bd017c79a98bb55d.js"
+          test ! -e "/tmp/v1010/_expo/static/js/web/entry-2c14e9745ba31410ca0ea63f390474f7.js"
+          grep -F "entry-73077e594a884287bd017c79a98bb55d.js" /tmp/v1010/index.html
+          grep -v "entry-2c14e9745ba31410ca0ea63f390474f7.js" /tmp/v1010/index.html >/dev/null || true
+          if grep -q "entry-2c14e9745ba31410ca0ea63f390474f7.js" /tmp/v1010/index.html; then
+            echo "ERROR: old entry bundle still referenced in index.html"
+            exit 1
+          fi
+
+      - name: Replace repo tree with v10.10
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+          cp -a /tmp/v1010/. .
+          rm -f bi3cash-app-web-v10-10-wave3.zip
+          git status --short
+          git add -A
+          git status --short
+          git commit -m "v10.10 — vague 3 corrections (stock, réception hors-ligne, Rapports)"
+          git push
