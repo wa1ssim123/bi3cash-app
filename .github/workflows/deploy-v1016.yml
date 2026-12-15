@@ -21,8 +21,8 @@ jobs:
           rm -rf /tmp/v1016
           mkdir -p /tmp/v1016
           unzip -q bi3cash-app-web-v10-16-famille-pull.zip -d /tmp/v1016
-          test -f /tmp/v1016/entry-0442c8ae6b513782b2964fef1d194e13.js
-          if test -e /tmp/v1016/entry-852fc8044b24079a8278c19b504ace7f.js; then echo "ERROR: old bundle still present in zip"; exit 1; fi
+          test -f /tmp/v1016/_expo/static/js/web/entry-0442c8ae6b513782b2964fef1d194e13.js
+          if test -e /tmp/v1016/_expo/static/js/web/entry-852fc8044b24079a8278c19b504ace7f.js; then echo "ERROR: old bundle still present in zip"; exit 1; fi
           ls -la /tmp/v1016
       - name: Replace tree top-level-only, preserving Pages files
         run: |
@@ -35,11 +35,12 @@ jobs:
           cp -a /tmp/v1016/. .
           for f in CNAME 404.html _headers _redirects .nojekyll; do cp -a "/tmp/keep-pages/$f" ./; done
           rm -f bi3cash-app-web-v10-16-famille-pull.zip
-          test -f entry-0442c8ae6b513782b2964fef1d194e13.js
-          if test -e entry-852fc8044b24079a8278c19b504ace7f.js; then echo "ERROR: old bundle still present after replace"; exit 1; fi
+          test -f _expo/static/js/web/entry-0442c8ae6b513782b2964fef1d194e13.js
+          if test -e _expo/static/js/web/entry-852fc8044b24079a8278c19b504ace7f.js; then echo "ERROR: old bundle still present after replace"; exit 1; fi
           test ! -e bi3cash-app-web-v10-16-famille-pull.zip
           for f in CNAME 404.html _headers _redirects .nojekyll; do test -f "$f" || { echo "ERROR: missing Pages file $f after replace"; exit 1; }; done
           grep -qx 'app.bi3cash.com' CNAME
+          grep -q 'entry-0442c8ae6b513782b2964fef1d194e13.js' index.html
           ls -la
       - name: Delete this workflow and push
         run: |
