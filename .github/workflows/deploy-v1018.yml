@@ -24,7 +24,7 @@ jobs:
           done
           unzip -q bi3cash-app-web-v10-18-callback-gis.zip -d /tmp/v1018
           echo "--- extracted top level ---"
-          find /tmp/v1018 -maxdepth 2 | sort
+          find /tmp/v1018 -maxdepth 3 | sort
           SRC=/tmp/v1018
           if [ ! -f "$SRC/index.html" ]; then
             SUB=$(find /tmp/v1018 -mindepth 1 -maxdepth 1 -type d | head -n 1)
@@ -32,13 +32,16 @@ jobs:
           fi
           echo "SRC=$SRC"
           ls -la "$SRC"
-          ls -la "$SRC/assets" | head -30
+          echo "--- entry bundle search ---"
+          find "$SRC" -name 'entry-*.js' | sort
+          ENTRY=$(find "$SRC" -name 'entry-9dfb7d00258fd0040e471c40feb12327.js' | head -n 1)
+          echo "ENTRY=$ENTRY"
+          test -n "$ENTRY"
           test -f "$SRC/index.html"
           test -f "$SRC/404.html"
           grep -qiE "SPA|single-page|redirect" "$SRC/404.html" || { echo "zip 404.html lacks SPA redirect comment"; exit 1; }
-          test -f "$SRC/assets/entry-9dfb7d00258fd0040e471c40feb12327.js"
           grep -q "entry-9dfb7d00258fd0040e471c40feb12327.js" "$SRC/index.html"
-          test ! -e "$SRC/assets/entry-703ab8212d8582ea54fff2d7574a7498.js" || { echo "old entry bundle still in zip"; exit 1; }
+          test -z "$(find "$SRC" -name 'entry-703ab8212d8582ea54fff2d7574a7498.js')" || { echo "old entry bundle still in zip"; exit 1; }
           rm -f bi3cash-app-web-v10-18-callback-gis.zip
           find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
           cp -a "$SRC/." .
@@ -49,7 +52,8 @@ jobs:
           grep -qiE "SPA|single-page|redirect" 404.html
           test -f index.html
           grep -q "entry-9dfb7d00258fd0040e471c40feb12327.js" index.html
-          test ! -e assets/entry-703ab8212d8582ea54fff2d7574a7498.js
+          find . -name 'entry-9dfb7d00258fd0040e471c40feb12327.js'
+          test -z "$(find . -name 'entry-703ab8212d8582ea54fff2d7574a7498.js')"
           test ! -e bi3cash-app-web-v10-18-callback-gis.zip
           ls -la
           git status --short
