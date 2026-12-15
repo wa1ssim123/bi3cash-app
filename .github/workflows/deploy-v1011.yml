@@ -11,8 +11,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+
+      - name: Show workspace
+        run: |
+          pwd
+          ls -la
+          ls -la .git || echo NO_GIT_DIR
+          git rev-parse --show-toplevel || echo NO_GIT_REPO
 
       - name: Unzip v10.11 build
         run: |
@@ -37,6 +42,7 @@ jobs:
 
       - name: Replace repo tree with v10.11
         run: |
+          cd "$GITHUB_WORKSPACE"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           find . -mindepth 1 ! -name '.git' -exec rm -rf {} +
