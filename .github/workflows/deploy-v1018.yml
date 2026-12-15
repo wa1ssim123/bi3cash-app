@@ -13,24 +13,35 @@ jobs:
       - uses: actions/checkout@v4
       - name: Replace repo tree with v10.18 zip (keep Pages files only if zip lacks them; zip's 404.html wins)
         run: |
-          set -e
+          set -ex
           test -f bi3cash-app-web-v10-18-callback-gis.zip
           echo "8ea9f8fe4a867bcf5024ede236c3c7dcd4fac283171018a8e89b9a7089e8da02  bi3cash-app-web-v10-18-callback-gis.zip" | sha256sum -c -
+          ls -la
           mkdir -p /tmp/keep-pages /tmp/v1018
           for f in CNAME _headers _redirects .nojekyll; do
             test -f "$f" || { echo "MISSING $f in repo"; exit 1; }
             cp "$f" /tmp/keep-pages/
           done
           unzip -q bi3cash-app-web-v10-18-callback-gis.zip -d /tmp/v1018
-          test -f /tmp/v1018/index.html
-          test -f /tmp/v1018/404.html
-          grep -qiE "SPA|single-page|redirect" /tmp/v1018/404.html || { echo "zip 404.html lacks SPA redirect comment"; exit 1; }
-          test -f /tmp/v1018/assets/entry-9dfb7d00258fd0040e471c40feb12327.js
-          grep -q "entry-9dfb7d00258fd0040e471c40feb12327.js" /tmp/v1018/index.html
-          test ! -e /tmp/v1018/assets/entry-703ab8212d8582ea54fff2d7574a7498.js || { echo "old entry bundle still in zip"; exit 1; }
+          echo "--- extracted top level ---"
+          find /tmp/v1018 -maxdepth 2 | sort
+          SRC=/tmp/v1018
+          if [ ! -f "$SRC/index.html" ]; then
+            SUB=$(find /tmp/v1018 -mindepth 1 -maxdepth 1 -type d | head -n 1)
+            if [ -n "$SUB" ] && [ -f "$SUB/index.html" ]; then SRC="$SUB"; fi
+          fi
+          echo "SRC=$SRC"
+          ls -la "$SRC"
+          ls -la "$SRC/assets" | head -30
+          test -f "$SRC/index.html"
+          test -f "$SRC/404.html"
+          grep -qiE "SPA|single-page|redirect" "$SRC/404.html" || { echo "zip 404.html lacks SPA redirect comment"; exit 1; }
+          test -f "$SRC/assets/entry-9dfb7d00258fd0040e471c40feb12327.js"
+          grep -q "entry-9dfb7d00258fd0040e471c40feb12327.js" "$SRC/index.html"
+          test ! -e "$SRC/assets/entry-703ab8212d8582ea54fff2d7574a7498.js" || { echo "old entry bundle still in zip"; exit 1; }
           rm -f bi3cash-app-web-v10-18-callback-gis.zip
           find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
-          cp -a /tmp/v1018/. .
+          cp -a "$SRC/." .
           for f in CNAME _headers _redirects .nojekyll; do
             if [ ! -f "$f" ]; then cp /tmp/keep-pages/"$f" .; fi
           done
