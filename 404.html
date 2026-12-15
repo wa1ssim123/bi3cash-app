@@ -1,26 +1,38 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html>
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta charset="utf-8">
     <title>Bi3Cash</title>
-    <script>
-      (function () {
-        // GitHub Pages SPA fallback: send deep links back to index.html
-        // with the original path encoded in the query string. The app's
-        // router (expo-router) then restores the route on load.
-        var l = window.location;
-        var search = l.search ? l.search.slice(1) : '';
-        var hash = l.hash || '';
-        var target =
-          l.protocol +
-          '//' +
-          l.host +
-          '/index.html?redirect=' +
-          encodeURIComponent(l.pathname + (search ? '?' + search : '') + hash);
-        l.replace(target);
-      })();
+    <script type="text/javascript">
+      // Single Page Apps for GitHub Pages
+      // MIT License
+      // https://github.com/rafgraph/spa-github-pages
+      // This script takes the current url and converts the path and query
+      // string into just a query string, then redirects the browser to the
+      // new url with only a query string and hash fragment.
+      // Served from the domain root (app.bi3cash.com) -> pathSegmentsToKeep = 0.
+      //
+      // Bi3Cash (v10.18) : ce fichier DOIT rester celui-ci. La variante
+      // « /index.html?redirect=<url encodée> » précédemment en place sur
+      // l'hébergement enfermait le fragment de session (%23access_token…)
+      // dans le paramètre de requête : l'app démarrait sur /index.html
+      // (« Unmatched Route ») et les jetons n'étaient jamais consommés —
+      // retour Google mort en hébergé (v10.16 + v10.17). Le script
+      // ci-dessous, lui, préserve le fragment comme fragment et dépose
+      // l'utilisateur sur la racine, dont la porte d'entrée consomme
+      // les retours d'authentification à froid.
+      var pathSegmentsToKeep = 0;
+
+      var l = window.location;
+      l.replace(
+        l.protocol + '//' + l.hostname + (l.port ? ':' + l.port : '') +
+        l.pathname.split('/').slice(0, 1 + pathSegmentsToKeep).join('/') + '/?/' +
+        l.pathname.slice(1).split('/').slice(pathSegmentsToKeep).join('/').replace(/&/g, '~and~') +
+        (l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '') +
+        l.hash
+      );
     </script>
   </head>
-  <body></body>
+  <body>
+  </body>
 </html>
