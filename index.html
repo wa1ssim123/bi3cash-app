@@ -5,32 +5,6 @@
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <title>Bi3Cash</title>
-    <!-- coi-serviceworker: injects COOP/COEP headers client-side so crossOriginIsolated works on static hosts without header control (e.g. GitHub Pages). Must load before the app bundle. -->
-    <script src="/coi-serviceworker.js"></script>
-    <script>
-      // COI reload guard: on a first visit, the service worker can finish
-      // activating just after the page's navigation started, leaving this
-      // page uncontrolled and non-isolated even though the worker is
-      // registered (the library stops reloading after its own first retry).
-      // If a registration exists but the page is still not isolated, reload
-      // — at most twice per session — so a fresh navigation gets intercepted
-      // from the start. Browsers that can never isolate simply stop after
-      // the cap and behave as before.
-      window.addEventListener('load', function () {
-        setTimeout(async function () {
-          if (window.crossOriginIsolated !== false) return;
-          if (!('serviceWorker' in navigator)) return;
-          try {
-            var reg = await navigator.serviceWorker.getRegistration('/');
-            if (!reg) return;
-            var n = parseInt(sessionStorage.getItem('coiExtraReloads') || '0', 10);
-            if (n >= 2) return;
-            sessionStorage.setItem('coiExtraReloads', String(n + 1));
-            window.location.reload();
-          } catch (e) { /* no-op: guard must never break the page */ }
-        }, 1500);
-      });
-    </script>
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
       /* These styles make the body full-height */
@@ -49,28 +23,7 @@
         flex: 1;
       }
     </style>
-  <link rel="icon" href="/favicon.ico" /><script type="text/javascript">
-      // Single Page Apps for GitHub Pages
-      // MIT License
-      // https://github.com/rafgraph/spa-github-pages
-      // This script checks to see if a redirect is present in the query string,
-      // converts it back into the correct url and adds it to the
-      // browser's history using window.history.replaceState(...),
-      // which won't cause the browser to attempt to load the new url.
-      // When the single page app is loaded further down in this file,
-      // the correct url will be waiting in the browser's history for
-      // the single page app to route accordingly.
-      (function(l) {
-        if (l.search[1] === '/' ) {
-          var decoded = l.search.slice(1).split('&').map(function(s) {
-            return s.replace(/~and~/g, '&')
-          }).join('?');
-          window.history.replaceState(null, null,
-              l.pathname.slice(0, -1) + decoded + l.hash
-          );
-        }
-      }(window.location))
-    </script></head>
+  <link rel="icon" href="/favicon.ico" /></head>
 
   <body>
     <!-- Use static rendering with Expo Router to support running without JavaScript. -->
@@ -79,6 +32,6 @@
     </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-  <script src="/_expo/static/js/web/entry-73077e594a884287bd017c79a98bb55d.js" defer></script>
+  <script src="/_expo/static/js/web/entry-64595a38feb2e363b832c31e8464b23d.js" defer></script>
 </body>
 </html>
