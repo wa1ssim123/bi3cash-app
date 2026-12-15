@@ -1,0 +1,35 @@
+name: One-shot rollback to v10.16
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore v10.16 from zip
+        run: |
+          set -euxo pipefail
+          test -f bi3cash-app-web-v10-16-famille-pull.zip
+          mkdir -p /tmp/pages-keep /tmp/v1016
+          for f in CNAME 404.html _headers _redirects .nojekyll; do
+            if [ -e "$f" ]; then cp -a "$f" /tmp/pages-keep/; fi
+          done
+          unzip -o bi3cash-app-web-v10-16-famille-pull.zip -d /tmp/v1016
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+          cp -a /tmp/v1016/. .
+          cp -a /tmp/pages-keep/. . || true
+          rm -rf .github
+          ls -la
+          test -f index.html
+          test -f coi-serviceworker.js
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Roll back Bi3Cash to v10.16" || echo "nothing to commit"
+          git push
