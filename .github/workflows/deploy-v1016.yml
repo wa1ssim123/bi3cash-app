@@ -1,0 +1,53 @@
+name: Deploy Bi3Cash v10.16
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify zip SHA-256 and unzip
+        run: |
+          set -euo pipefail
+          test -f bi3cash-app-web-v10-16-famille-pull.zip
+          echo "b9c7f41c16f0cb1fc7f6b4dda68314e35501fecaafacbe1a43937b506ca3f818  bi3cash-app-web-v10-16-famille-pull.zip" | sha256sum -c -
+          rm -rf /tmp/v1016
+          mkdir -p /tmp/v1016
+          unzip -q bi3cash-app-web-v10-16-famille-pull.zip -d /tmp/v1016
+          test -f /tmp/v1016/entry-0442c8ae6b513782b2964fef1d194e13.js
+          if test -e /tmp/v1016/entry-852fc8044b24079a8278c19b504ace7f.js; then echo "ERROR: old bundle still present in zip"; exit 1; fi
+          ls -la /tmp/v1016
+      - name: Replace tree top-level-only, preserving Pages files
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/keep-pages
+          for f in CNAME 404.html _headers _redirects .nojekyll; do
+            if test -f "$f"; then cp -a "$f" /tmp/keep-pages/; echo "kept $f"; else echo "ERROR: missing Pages file $f"; exit 1; fi
+          done
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+          cp -a /tmp/v1016/. .
+          for f in CNAME 404.html _headers _redirects .nojekyll; do cp -a "/tmp/keep-pages/$f" ./; done
+          rm -f bi3cash-app-web-v10-16-famille-pull.zip
+          test -f entry-0442c8ae6b513782b2964fef1d194e13.js
+          if test -e entry-852fc8044b24079a8278c19b504ace7f.js; then echo "ERROR: old bundle still present after replace"; exit 1; fi
+          test ! -e bi3cash-app-web-v10-16-famille-pull.zip
+          for f in CNAME 404.html _headers _redirects .nojekyll; do test -f "$f" || { echo "ERROR: missing Pages file $f after replace"; exit 1; }; done
+          grep -qx 'app.bi3cash.com' CNAME
+          ls -la
+      - name: Delete this workflow and push
+        run: |
+          set -euo pipefail
+          rm -f .github/workflows/deploy-v1016.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Deploy Bi3Cash v10.16 (sync pull-family fix)" || echo "nothing to commit"
+          git push origin main
