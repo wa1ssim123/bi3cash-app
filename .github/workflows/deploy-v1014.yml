@@ -17,6 +17,9 @@ jobs:
           echo "925f08709e2bf48b79a6c5f48d22337b96e6864490ae438fb122a7cdb9f0d2e4  bi3cash-app-web-v10-14-nouveaux-prix.zip" | sha256sum -c -
           rm -rf /tmp/v1014 && mkdir -p /tmp/v1014
           unzip -q bi3cash-app-web-v10-14-nouveaux-prix.zip -d /tmp/v1014
+          unzip -l bi3cash-app-web-v10-14-nouveaux-prix.zip | head -n 100
+          find /tmp/v1014 -maxdepth 4 -type f | sort
+          find /tmp/v1014 -maxdepth 2 -type d | sort
           test -f /tmp/v1014/assets/entry-ff29332c232587192a42bd357161f730.js
           if test -e /tmp/v1014/assets/entry-8b6bf772dd4e2da47fb740417b31b1f1.js; then echo "old entry bundle still present in zip"; exit 1; fi
           ls -la /tmp/v1014
