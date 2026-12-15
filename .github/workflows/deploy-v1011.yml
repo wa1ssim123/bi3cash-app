@@ -1,0 +1,48 @@
+name: Deploy v10.11
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Unzip v10.11 build
+        run: |
+          rm -rf /tmp/v1011
+          mkdir -p /tmp/v1011
+          unzip -q bi3cash-app-web-v10-11-auth-fixes.zip -d /tmp/v1011
+          ls -la /tmp/v1011
+          find /tmp/v1011 -maxdepth 2 -type f | head -n 100
+          sha256sum bi3cash-app-web-v10-11-auth-fixes.zip
+
+      - name: Check required files
+        run: |
+          test -f /tmp/v1011/index.html
+          test -f /tmp/v1011/CNAME
+          test -f /tmp/v1011/.nojekyll
+          test -f /tmp/v1011/coi-serviceworker.js
+          test -f "/tmp/v1011/_expo/static/js/web/entry-64595a38feb2e363b832c31e8464b23d.js"
+          test ! -e "/tmp/v1011/_expo/static/js/web/entry-73077e594a884287bd017c79a98bb55d.js"
+          grep -F "entry-64595a38feb2e363b832c31e8464b23d.js" /tmp/v1011/index.html
+          if grep -F "entry-73077e594a884287bd017c79a98bb55d.js" /tmp/v1011/index.html; then exit 1; fi
+          grep -F 'BI3CASH_SW_VERSION = "10.7.1"' /tmp/v1011/coi-serviceworker.js
+
+      - name: Replace repo tree with v10.11
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          find . -mindepth 1 ! -name '.git' -exec rm -rf {} +
+          cp -a /tmp/v1011/. .
+          rm -f bi3cash-app-web-v10-11-auth-fixes.zip
+          git status --short
+          git add -A
+          git commit -m "v10.11 — auth fixes"
+          git push
