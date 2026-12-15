@@ -8,28 +8,34 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Deploy v10.14 from zip
+      - name: Verify zip SHA-256
         run: |
-          set -euo pipefail
-          test -f bi3cash-app-web-v10-14-nouveaux-prix.zip
           echo "925f08709e2bf48b79a6c5f48d22337b96e6864490ae438fb122a7cdb9f0d2e4  bi3cash-app-web-v10-14-nouveaux-prix.zip" | sha256sum -c -
-          rm -rf /tmp/v1014 && mkdir -p /tmp/v1014
+      - name: Unzip and verify bundles
+        run: |
+          set -e
+          rm -rf /tmp/v1014
+          mkdir -p /tmp/v1014
           unzip -q bi3cash-app-web-v10-14-nouveaux-prix.zip -d /tmp/v1014
-          unzip -l bi3cash-app-web-v10-14-nouveaux-prix.zip | head -n 100
-          find /tmp/v1014 -maxdepth 4 -type f | sort
-          find /tmp/v1014 -maxdepth 2 -type d | sort
-          test -f /tmp/v1014/assets/entry-ff29332c232587192a42bd357161f730.js
-          if test -e /tmp/v1014/assets/entry-8b6bf772dd4e2da47fb740417b31b1f1.js; then echo "old entry bundle still present in zip"; exit 1; fi
-          ls -la /tmp/v1014
-          git config user.name "wa1ssim123"
-          git config user.email "wa1ssim123@users.noreply.github.com"
-          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-          cp -a /tmp/v1014/. .
+          SRC=$(find /tmp/v1014 -name 'index.html' -printf '%h\n' | head -n 1)
+          test -n "$SRC"
+          echo "SRC=$SRC" >> "$GITHUB_ENV"
+          echo "Source dir: $SRC"
+          test -n "$(find "$SRC" -name 'entry-ff29332c232587192a42bd357161f730.js' -print -quit)"
+          if [ -n "$(find "$SRC" -name 'entry-8b6bf772dd4e2da47fb740417b31b1f1.js' -print -quit)" ]; then echo "Old bundle still present in zip" >&2; exit 1; fi
+          ls -la "$SRC"
+      - name: Replace tree, remove zip and workflow, push
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+          cp -a "$SRC"/. .
           rm -f bi3cash-app-web-v10-14-nouveaux-prix.zip
-          rm -f .github/workflows/deploy-v1014.yml
+          rm -rf .github/workflows/deploy-v1014.yml
+          test -n "$(find . -path ./.git -prune -o -name 'entry-ff29332c232587192a42bd357161f730.js' -print -quit)"
+          if [ -n "$(find . -path ./.git -prune -o -name 'entry-8b6bf772dd4e2da47fb740417b31b1f1.js' -print -quit)" ]; then echo "Old bundle still present after replace" >&2; exit 1; fi
           git add -A
           git status --short
-          git commit -m "Deploy Bi3Cash v10.14 (new prices)" || echo "nothing to commit"
-          git push origin main
+          git commit -m "Deploy Bi3Cash v10.14 (new prices)"
+          git push
