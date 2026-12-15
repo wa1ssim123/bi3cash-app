@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bi3Cash</title>
+    <script>
+      (function () {
+        // GitHub Pages SPA fallback: send deep links back to index.html
+        // with the original path encoded in the query string. The app's
+        // router (expo-router) then restores the route on load.
+        var l = window.location;
+        var search = l.search ? l.search.slice(1) : '';
+        var hash = l.hash || '';
+        var target =
+          l.protocol +
+          '//' +
+          l.host +
+          '/index.html?redirect=' +
+          encodeURIComponent(l.pathname + (search ? '?' + search : '') + hash);
+        l.replace(target);
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>
