@@ -1,0 +1,80 @@
+name: Deploy Bi3Cash v10.20
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify zip present and checksum
+        run: |
+          set -euo pipefail
+          test -f bi3cash-app-web-v10-20-membres.zip
+          echo "801dda53fa698176efbad77a47a6d39fd312c68ffaf3d42dcf8ef40060b69fbe  bi3cash-app-web-v10-20-membres.zip" | sha256sum -c -
+          unzip -l bi3cash-app-web-v10-20-membres.zip | head -n 60
+
+      - name: Preserve Pages files if the zip lacks them
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/keep-pages
+          for f in CNAME _headers _redirects .nojekyll; do
+            test -f "$f" || { echo "MISSING $f in repo before deploy"; exit 1; }
+            cp -a "$f" /tmp/keep-pages/
+          done
+          ls -la /tmp/keep-pages
+
+      - name: Replace tree with zip contents (SAFE deletion)
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/v1020
+          unzip -o bi3cash-app-web-v10-20-membres.zip -d /tmp/v1020
+          ls -la /tmp/v1020
+          test -f /tmp/v1020/index.html
+          test -f "/tmp/v1020/_expo/static/js/web/entry-bc59a71a145a7b5b9505061975ec1be7.js"
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+          cp -a /tmp/v1020/. .
+          for f in CNAME _headers _redirects .nojekyll; do
+            if [ ! -e "$f" ]; then cp -a "/tmp/keep-pages/$f" "$f"; fi
+          done
+          rm -f bi3cash-app-web-v10-20-membres.zip
+          echo "--- top level after replace ---"
+          ls -la
+          echo "--- entry bundle ---"
+          ls -l _expo/static/js/web/entry-bc59a71a145a7b5b9505061975ec1be7.js
+          echo "--- 404.html (from zip, as-is) ---"
+          ls -l 404.html
+          echo "--- service worker marker (must stay 10.7.1) ---"
+          grep -F 'BI3CASH_SW_VERSION = "10.7.1"' coi-serviceworker.js
+
+      - name: Commit and push deploy
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Deploy Bi3Cash v10.20 (member management: owners can now see account members, remove a member; members can leave a company)"
+          git push
+
+      - name: Delete this workflow file and the zip (self-cleanup)
+        run: |
+          set -euo pipefail
+          rm -f .github/workflows/deploy-v1020.yml
+          rmdir .github/workflows 2>/dev/null || true
+          rmdir .github 2>/dev/null || true
+          rm -f bi3cash-app-web-v10-20-membres.zip
+          git add -A
+          git status --short
+          if ! git diff --cached --quiet; then
+            git commit -m "Remove one-shot deploy workflow v10.20"
+            git push
+          else
+            echo "Nothing to clean up"
+          fi
