@@ -1,0 +1,67 @@
+name: Deploy Bi3Cash v10.19
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace repo tree with v10.19 zip (keep Pages files only if zip lacks them; zip's 404.html wins)
+        run: |
+          set -ex
+          test -f bi3cash-app-web-v10-19-entreprise-supplementaire.zip
+          echo "579f6061e93b540751a88edccf5043f8be5082f1a93daefd6d35c7392e1e0e98  bi3cash-app-web-v10-19-entreprise-supplementaire.zip" | sha256sum -c -
+          ls -la
+          mkdir -p /tmp/keep-pages /tmp/v1019
+          for f in CNAME _headers _redirects .nojekyll; do
+            test -f "$f" || { echo "MISSING $f in repo"; exit 1; }
+            cp "$f" /tmp/keep-pages/
+          done
+          unzip -q bi3cash-app-web-v10-19-entreprise-supplementaire.zip -d /tmp/v1019
+          echo "--- extracted top level ---"
+          find /tmp/v1019 -maxdepth 3 | sort
+          SRC=/tmp/v1019
+          if [ ! -f "$SRC/index.html" ]; then
+            SUB=$(find /tmp/v1019 -mindepth 1 -maxdepth 1 -type d | head -n 1)
+            if [ -n "$SUB" ] && [ -f "$SUB/index.html" ]; then SRC="$SUB"; fi
+          fi
+          echo "SRC=$SRC"
+          ls -la "$SRC"
+          echo "--- entry bundle search ---"
+          find "$SRC" -name 'entry-*.js' | sort
+          ENTRY=$(find "$SRC" -name 'entry-c3a2eebd63777f0923e0d28444e357fa.js' | head -n 1)
+          echo "ENTRY=$ENTRY"
+          test -n "$ENTRY"
+          test -f "$SRC/index.html"
+          test -f "$SRC/404.html"
+          grep -q "entry-c3a2eebd63777f0923e0d28444e357fa.js" "$SRC/index.html"
+          test -z "$(find "$SRC" -name 'entry-9dfb7d00258fd0040e471c40feb12327.js')" || { echo "old entry bundle still in zip"; exit 1; }
+          rm -f bi3cash-app-web-v10-19-entreprise-supplementaire.zip
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+          cp -a "$SRC/." .
+          for f in CNAME _headers _redirects .nojekyll; do
+            if [ ! -f "$f" ]; then cp /tmp/keep-pages/"$f" .; fi
+          done
+          test -f 404.html
+          test -f index.html
+          grep -q "entry-c3a2eebd63777f0923e0d28444e357fa.js" index.html
+          find . -name 'entry-c3a2eebd63777f0923e0d28444e357fa.js'
+          test -z "$(find . -name 'entry-9dfb7d00258fd0040e471c40feb12327.js')"
+          test ! -e bi3cash-app-web-v10-19-entreprise-supplementaire.zip
+          ls -la
+          git status --short
+      - name: Commit v10.19 and remove this workflow
+        run: |
+          set -e
+          git config user.name "wa1ssim123"
+          git config user.email "wa1ssim123@users.noreply.github.com"
+          rm -f .github/workflows/deploy-v1019.yml
+          git add -A
+          git status --short
+          git commit -m "Deploy Bi3Cash v10.19 (My companies: create-company form + join-with-a-code fixes)"
+          git push
